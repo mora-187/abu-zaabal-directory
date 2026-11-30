@@ -1,44 +1,50 @@
-import { useEffect, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+﻿import { useEffect, useState } from 'react';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import './LoginPage.css';
 
 function LoginPage() {
   const navigate = useNavigate();
-  const { login, user, isAdmin, loading: authLoading } = useAuth();
+  const location = useLocation();
+  const { login, user, isAuthenticated, isAdmin, loading: authLoading } = useAuth();
 
-  const [email, setEmail] = useState('');
+  const [email, setEmail] = useState(location.state?.registeredEmail || '');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
   const [submitting, setSubmitting] = useState(false);
+
   const [theme, setTheme] = useState(() => {
-  const savedTheme = localStorage.getItem('theme');
+    const savedTheme = localStorage.getItem('theme');
 
-  if (savedTheme) {
-    return savedTheme;
-  }
+    if (savedTheme) {
+      return savedTheme;
+    }
 
-  return window.matchMedia('(prefers-color-scheme: dark)').matches
-    ? 'dark'
-    : 'light';
-});
-
-useEffect(() => {
-  document.documentElement.setAttribute('data-theme', theme);
-  localStorage.setItem('theme', theme);
-}, [theme]);
-
-const toggleTheme = () => {
-  setTheme((currentTheme) =>
-    currentTheme === 'dark' ? 'light' : 'dark'
-  );
-};
+    return window.matchMedia('(prefers-color-scheme: dark)').matches
+      ? 'dark'
+      : 'light';
+  });
 
   useEffect(() => {
-    if (!authLoading && user && isAdmin) {
-      navigate('/admin/providers', { replace: true });
+    document.documentElement.setAttribute('data-theme', theme);
+    localStorage.setItem('theme', theme);
+  }, [theme]);
+
+  const toggleTheme = () => {
+    setTheme((currentTheme) =>
+      currentTheme === 'dark' ? 'light' : 'dark'
+    );
+  };
+
+  useEffect(() => {
+    if (!authLoading && isAuthenticated && user) {
+      if (isAdmin) {
+        navigate('/admin/providers', { replace: true });
+      } else {
+        navigate(location.state?.from?.pathname || '/profile', { replace: true });
+      }
     }
-  }, [authLoading, user, isAdmin, navigate]);
+  }, [authLoading, isAuthenticated, user, isAdmin, location.state, navigate]);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -51,13 +57,12 @@ const toggleTheme = () => {
 
     try {
       setSubmitting(true);
-
       const loggedInUser = await login(email.trim(), password);
 
-      if (loggedInUser.role === 'admin') {
+      if (loggedInUser?.role === 'admin') {
         navigate('/admin/providers', { replace: true });
       } else {
-        navigate('/', { replace: true });
+        navigate(location.state?.from?.pathname || '/profile', { replace: true });
       }
     } catch (err) {
       setError(err.message || 'فشل تسجيل الدخول');
@@ -68,22 +73,23 @@ const toggleTheme = () => {
 
   return (
     <div className="login-page" dir="rtl">
-       <button
-      type="button"
-      className="login-theme-toggle"
-      onClick={toggleTheme}
-      aria-label={
-        theme === 'dark'
-          ? 'التبديل إلى الوضع الفاتح'
-          : 'التبديل إلى الوضع الداكن'
-      }
-    >
-      {theme === 'dark' ? '☀️' : '🌙'}
-    </button>
+      <button
+        type="button"
+        className="login-theme-toggle"
+        onClick={toggleTheme}
+        aria-label={
+          theme === 'dark'
+            ? 'التبديل إلى الوضع الفاتح'
+            : 'التبديل إلى الوضع الداكن'
+        }
+      >
+        {theme === 'dark' ? '☀️' : '🌙'}
+      </button>
+
       <div className="login-card">
         <h1>تسجيل الدخول</h1>
         <p className="login-subtitle">
-          لوحة إدارة دليل أبو زعبل
+          دليلي أبو زعبل
         </p>
 
         {error && (
@@ -125,6 +131,10 @@ const toggleTheme = () => {
             {submitting ? 'جاري تسجيل الدخول...' : 'دخول'}
           </button>
         </form>
+
+        <p className="login-register-link">
+          ليس لديك حساب؟ <Link to="/register">إنشاء حساب</Link>
+        </p>
 
         <Link to="/" className="login-back">
           العودة إلى الصفحة الرئيسية

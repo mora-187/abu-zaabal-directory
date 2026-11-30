@@ -1,29 +1,29 @@
-﻿import { Link, Navigate } from "react-router-dom";
-import { useAuth } from "../context/useAuth";
-import "./AuthPages.css";
+﻿import { Link, Navigate } from 'react-router-dom';
+import { useAuth } from '../context/AuthContext';
+import './AuthPages.css';
 
 export default function ProfilePage() {
-  const { user, loading } = useAuth();
+  const { user, isAuthenticated, loading } = useAuth();
 
   if (loading) {
     return (
-      <div className="auth-loading">
+      <div className="auth-loading" dir="rtl">
         <div className="auth-spinner" />
-        <p>Loading profile...</p>
+        <p>جاري تحميل الملف الشخصي...</p>
       </div>
     );
   }
 
-  if (!user) {
+  if (!isAuthenticated || !user) {
     return <Navigate to="/login" replace />;
   }
 
-  const name = user.name || "User";
-  const email = user.email || "Not available";
-  const role = user.role || "user";
+  const name = user.name || 'مستخدم';
+  const email = user.email || 'غير متوفر';
+  const role = user.role || 'user';
 
   return (
-    <main className="profile-page">
+    <main className="profile-page" dir="rtl">
       <section className="profile-card">
         <div className="profile-cover" />
 
@@ -32,32 +32,31 @@ export default function ProfilePage() {
         </div>
 
         <div className="profile-content">
-          <h1>My Profile</h1>
-          <p className="profile-subtitle">Your account information</p>
+          <h1>الملف الشخصي</h1>
+          <p className="profile-subtitle">بيانات حسابك في دليلي</p>
 
           <div className="profile-details">
             <div className="profile-item">
-              <span>Full Name</span>
+              <span>الاسم الكامل</span>
               <strong>{name}</strong>
             </div>
 
             <div className="profile-item">
-              <span>Email Address</span>
+              <span>البريد الإلكتروني</span>
               <strong>{email}</strong>
             </div>
 
             <div className="profile-item">
-              <span>Account Role</span>
+              <span>الصلاحية</span>
               <strong className="role-badge">{role}</strong>
             </div>
           </div>
 
           <Link className="profile-home" to="/">
-            Back to Home
+            العودة إلى الرئيسية
           </Link>
         </div>
       </section>
     </main>
   );
 }
-
