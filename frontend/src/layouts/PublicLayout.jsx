@@ -1,36 +1,46 @@
-import { useEffect, useState } from 'react';
-import { Link, NavLink, Outlet } from 'react-router-dom';
+﻿import { useEffect, useState } from 'react';
+import { Link, NavLink, Outlet, useNavigate } from 'react-router-dom';
+import { useAuth } from '../context/AuthContext';
 import './PublicLayout.css';
 
 function PublicLayout() {
-const [theme, setTheme] = useState(() => {
-  const savedTheme = localStorage.getItem('theme');
+  const navigate = useNavigate();
+  const { user, isAuthenticated, isAdmin, logout } = useAuth();
 
-  if (savedTheme) {
-    return savedTheme;
-  }
+  const [theme, setTheme] = useState(() => {
+    const savedTheme = localStorage.getItem('theme');
 
-  return window.matchMedia('(prefers-color-scheme: dark)').matches
-    ? 'dark'
-    : 'light';
-});
+    if (savedTheme) {
+      return savedTheme;
+    }
 
-useEffect(() => {
-  document.documentElement.setAttribute('data-theme', theme);
-  localStorage.setItem('theme', theme);
-}, [theme]);
+    return window.matchMedia('(prefers-color-scheme: dark)').matches
+      ? 'dark'
+      : 'light';
+  });
 
-const toggleTheme = () => {
-  setTheme((currentTheme) =>
-    currentTheme === 'dark' ? 'light' : 'dark'
-  );
-};
+  useEffect(() => {
+    document.documentElement.setAttribute('data-theme', theme);
+    localStorage.setItem('theme', theme);
+  }, [theme]);
+
+  const toggleTheme = () => {
+    setTheme((currentTheme) =>
+      currentTheme === 'dark' ? 'light' : 'dark'
+    );
+  };
+
+  const handleLogout = () => {
+    logout();
+    navigate('/', { replace: true });
+  };
+
   return (
-    <div className="public-layout">
+    <div className="public-layout" dir="rtl">
       <header className="site-header">
         <div className="site-header-inner">
           <Link to="/" className="site-logo">
-            Dalily ⭐
+            دليلي
           </Link>
 
           <nav className="site-nav">
@@ -44,31 +54,60 @@ const toggleTheme = () => {
               مقدمو الخدمات
             </NavLink>
             <NavLink to="/favorites">
-  المفضلة
-</NavLink>
+              المفضلة
+            </NavLink>
+
+            {isAuthenticated ? (
+              <>
+                <NavLink to="/profile">
+                  {user?.name ? `الملف الشخصي (${user.name})` : 'الملف الشخصي'}
+                </NavLink>
+                {isAdmin && (
+                  <NavLink to="/admin/providers">
+                    لوحة الإدارة
+                  </NavLink>
+                )}
+                <button
+                  type="button"
+                  className="nav-logout-btn"
+                  onClick={handleLogout}
+                >
+                  تسجيل الخروج
+                </button>
+              </>
+            ) : (
+              <>
+                <NavLink to="/login">
+                  تسجيل الدخول
+                </NavLink>
+                <NavLink to="/register">
+                  إنشاء حساب
+                </NavLink>
+              </>
+            )}
           </nav>
+
           <button
-  type="button"
-  className="theme-toggle"
-  onClick={toggleTheme}
-  aria-label={
-    theme === 'dark'
-      ? 'التبديل إلى الوضع الفاتح'
-      : 'التبديل إلى الوضع الداكن'
-  }
->
-  {theme === 'dark' ? '☀️' : '🌙'}
-</button>
+            type="button"
+            className="theme-toggle"
+            onClick={toggleTheme}
+            aria-label={
+              theme === 'dark'
+                ? 'التبديل إلى الوضع الفاتح'
+                : 'التبديل إلى الوضع الداكن'
+            }
+          >
+            {theme === 'dark' ? '☀️' : '🌙'}
+          </button>
         </div>
       </header>
 
       <Outlet />
 
       <footer className="site-footer">
-     <p>© 2026 Dalily⭐. All Rights Reserved.</p>
-  <p>Developed by Omar Hisham & Team</p>
-      
-   </footer>
+        <p>© 2026 دليلي. جميع الحقوق محفوظة.</p>
+        <p>تطوير عمر هشام والفريق</p>
+      </footer>
     </div>
   );
 }
