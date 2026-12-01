@@ -269,3 +269,168 @@
   .profile-content { padding: 10px 20px 28px; }
   .profile-item { align-items: flex-start; flex-direction: column; gap: 7px; }
 }
+/* ========================================
+   DALILY AUTH THEME INTEGRATION
+======================================== */
+
+/* Shared theme variables */
+
+.auth-page,
+.profile-page,
+.auth-loading {
+  --auth-action-bg: var(--color-primary);
+  --auth-action-hover: var(--color-primary-dark);
+  --auth-action-text: #ffffff;
+
+  font-family: 'Cairo', sans-serif;
+  color: var(--public-text, var(--color-text));
+}
+
+[data-theme="dark"] .auth-page,
+[data-theme="dark"] .profile-page,
+[data-theme="dark"] .auth-loading {
+  --auth-action-bg: var(--public-accent);
+  --auth-action-hover: var(--public-accent-hover);
+  --auth-action-text: #17130f;
+}
+
+
+/* Page backgrounds */
+
+.auth-page,
+.profile-page {
+  background: var(--public-bg, var(--color-background));
+}
+
+
+/* Cards */
+
+.auth-card,
+.profile-card {
+  background: var(--public-card, var(--color-surface));
+  border: 1px solid var(--public-border, var(--color-border));
+  box-shadow: 0 12px 45px var(--public-shadow);
+}
+
+
+/* Headings */
+
+.auth-brand,
+.auth-heading h1,
+.profile-content h1 {
+  color: var(--public-text, var(--color-text));
+}
+
+
+/* Secondary text */
+
+.auth-heading p,
+.auth-footer,
+.profile-subtitle,
+.profile-item span,
+.auth-loading {
+  color: var(--public-text-muted, var(--color-text-secondary));
+}
+
+
+/* Form labels */
+
+.auth-form label,
+.profile-item strong {
+  color: var(--public-text, var(--color-text));
+}
+
+
+/* Input fields */
+
+.auth-form input {
+  background: var(--public-input, var(--color-surface));
+  color: var(--public-text, var(--color-text));
+  border-color: var(--public-border, var(--color-border));
+  font-family: inherit;
+}
+
+.auth-form input::placeholder {
+  color: var(--public-text-muted, var(--color-text-secondary));
+}
+
+.auth-form input:focus {
+  border-color: var(--public-accent);
+  box-shadow: 0 0 0 3px var(--public-accent-soft);
+}
+
+
+/* Buttons and logo */
+
+.auth-form button,
+.auth-logo,
+.profile-home {
+  background: var(--auth-action-bg);
+  color: var(--auth-action-text);
+  font-family: inherit;
+}
+
+.auth-form button:hover:not(:disabled),
+.profile-home:hover {
+  background: var(--auth-action-hover);
+}
+
+.auth-footer a {
+  color: var(--auth-action-bg);
+}
+
+
+/* Profile page */
+
+.profile-cover {
+  background: linear-gradient(
+    120deg,
+    var(--auth-action-bg),
+    var(--public-accent)
+  );
+}
+
+.profile-avatar {
+  background: var(--public-card);
+  color: var(--auth-action-bg);
+  border-color: var(--public-card);
+}
+
+.profile-details {
+  text-align: start;
+}
+
+.profile-item {
+  border-bottom-color: var(--public-border);
+}
+
+.role-badge {
+  background: var(--public-accent-soft);
+  color: var(--auth-action-bg) !important;
+}
+
+
+/* Loading spinner */
+
+.auth-spinner {
+  border-color: var(--public-border, var(--color-border));
+  border-top-color: var(--public-accent, var(--color-primary));
+}
+
+
+/* Dark mode error message */
+
+[data-theme="dark"] .auth-alert {
+  background: rgba(239, 68, 68, 0.10);
+  border-color: rgba(239, 68, 68, 0.30);
+  color: #fca5a5;
+}
+
+
+/* Dark mode success message */
+
+[data-theme="dark"] .auth-success {
+  background: rgba(34, 197, 94, 0.10);
+  border-color: rgba(34, 197, 94, 0.30);
+  color: #86efac;
+}
