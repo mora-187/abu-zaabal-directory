@@ -312,7 +312,51 @@
   background: var(--public-copy-hover);
   border-color: var(--public-accent-border);
 }
+/* =========================
+   FAVORITES
+========================= */
 
+.providers-page-container .btn-favorite {
+  width: 100%;
+  min-height: 44px;
+
+  background: var(--public-card);
+  color: var(--public-text);
+
+  border: 1px solid var(--public-border);
+  border-radius: 8px;
+
+  font-weight: 700;
+}
+
+.providers-page-container .btn-favorite:hover:not(:disabled) {
+  background: var(--public-card-hover);
+  border-color: var(--public-accent);
+}
+
+.providers-page-container .btn-favorite.favorite-active {
+  background: var(--public-accent-soft);
+  color: var(--public-text);
+
+  border-color: var(--public-accent);
+}
+
+.providers-page-container .btn-favorite.favorite-active:hover:not(:disabled) {
+  background: var(--public-accent-soft);
+  border-color: var(--public-accent-hover);
+}
+
+.providers-page-container .btn-favorite:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+  transform: none;
+}
+
+.providers-page-container .btn-favorite:focus-visible,
+.providers-page-container .btn-reveal:focus-visible {
+  outline: 2px solid var(--public-accent);
+  outline-offset: 3px;
+}
 
 /* =========================
    DETAILS
@@ -362,16 +406,33 @@
   text-align: center;
 }
 
-.btn-reveal {
+/* =========================
+   REVEAL CONTACT
+========================= */
+
+.providers-page-container .btn-reveal {
   width: 100%;
+  min-height: 42px;
+
+  background: var(--public-copy-bg);
+  color: var(--public-copy-text);
+
+  border: 1px solid var(--public-border);
+  border-radius: 8px;
+
   cursor: pointer;
 }
 
-.btn-reveal:disabled {
-  opacity: 0.6;
-  cursor: not-allowed;
+.providers-page-container .btn-reveal:hover:not(:disabled) {
+  background: var(--public-copy-hover);
+  border-color: var(--public-accent-border);
 }
 
+.providers-page-container .btn-reveal:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+  transform: none;
+}
 .contact-error {
   margin-top: 8px;
   font-size: 13px;

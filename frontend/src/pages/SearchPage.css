@@ -753,12 +753,39 @@
     font-size: 14px;
   }
 }
-.provider-reveal-button {
+/* =========================
+   REVEAL CONTACT
+========================= */
+
+.search-page .provider-reveal-button {
   width: 100%;
+  min-height: 42px;
+
+  padding: 9px 12px;
+
+  background: var(--public-copy-bg);
+  color: var(--public-copy-text);
+
+  border: 1px solid var(--public-border);
+  border-radius: 8px;
+
+  font: inherit;
+  font-size: 13px;
+  font-weight: 700;
+
   cursor: pointer;
+
+  transition:
+    background 0.15s ease,
+    border-color 0.15s ease;
 }
 
-.provider-reveal-button:disabled {
+.search-page .provider-reveal-button:hover:not(:disabled) {
+  background: var(--public-copy-hover);
+  border-color: var(--public-accent-border);
+}
+
+.search-page .provider-reveal-button:disabled {
   opacity: 0.6;
   cursor: not-allowed;
 }
@@ -768,17 +795,61 @@
   color: #dc2626;
   font-size: 13px;
 }
-.search-favorite-button {
+/* =========================
+   FAVORITES
+========================= */
+
+.search-page .search-favorite-button {
   width: 100%;
-  margin-top: 12px;
-  padding: 11px 14px;
+  min-height: 44px;
+
+  margin-top: auto;
+  padding: 10px 14px;
+
+  background: var(--public-card);
+  color: var(--public-text);
+
+  border: 1px solid var(--public-border);
   border-radius: 8px;
-  cursor: pointer;
+
+  font: inherit;
+  font-size: 13px;
   font-weight: 700;
+
+  cursor: pointer;
+
+  transition:
+    background 0.15s ease,
+    border-color 0.15s ease,
+    color 0.15s ease;
 }
 
-.search-favorite-button.favorite-active {
-  border-color: #d18432;
+.search-page .search-favorite-button:hover:not(:disabled) {
+  background: var(--public-card-hover);
+  border-color: var(--public-accent);
+}
+
+.search-page .search-favorite-button.favorite-active {
+  background: var(--public-accent-soft);
+  color: var(--public-text);
+
+  border-color: var(--public-accent);
+}
+
+.search-page .search-favorite-button.favorite-active:hover:not(:disabled) {
+  background: var(--public-accent-soft);
+  border-color: var(--public-accent-hover);
+}
+
+.search-page .search-favorite-button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.search-page .search-favorite-button:focus-visible,
+.search-page .provider-reveal-button:focus-visible {
+  outline: 2px solid var(--public-accent);
+  outline-offset: 3px;
 }
 /* =========================
    DESKTOP HOVER
