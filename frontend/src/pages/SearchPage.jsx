@@ -1,12 +1,30 @@
 import { useEffect, useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import {
+  useSearchParams,
+  useNavigate,
+  useLocation,
+} from 'react-router-dom';
 import { apiRequest } from '../services/api';
+import { useFavorites } from '../context/useFavorites';
 import './SearchPage.css';
 function SearchPage() {
+  const navigate = useNavigate();
+  const location = useLocation();
+
+  const {
+    isFavorite,
+    toggleFavorite,
+    isAuthenticated,
+    loading: favoritesLoading,
+    error: favoritesError,
+    actionError,
+    pendingProviderId,
+    reloadFavorites,
+  } = useFavorites();
   const [copiedPhone, setCopiedPhone] = useState('');
   const [revealedPhones, setRevealedPhones] = useState({});
-const [contactLoading, setContactLoading] = useState({});
-const [contactErrors, setContactErrors] = useState({});
+  const [contactLoading, setContactLoading] = useState({});
+  const [contactErrors, setContactErrors] = useState({});
   const [searchParams, setSearchParams] = useSearchParams();
   const [search, setSearch] = useState(
     searchParams.get('search') || ''
@@ -33,16 +51,6 @@ const [contactErrors, setContactErrors] = useState({});
   const [page, setPage] = useState(initialPage);
   const [pages, setPages] = useState(1);
   const [total, setTotal] = useState(0);
-  const [favoriteIds, setFavoriteIds] = useState(() => {
-  try {
-    return JSON.parse(
-      localStorage.getItem('favoriteProviders') || '[]'
-    );
-  } catch {
-    return [];
-  }
-});
-
   useEffect(() => {
     const loadGroups = async () => {
       try {
@@ -173,81 +181,81 @@ const [contactErrors, setContactErrors] = useState({});
 
 
   }, []);
-  
-const handleRevealContact = async (providerId) => {
-  try {
-    setContactLoading((prev) => ({
-      ...prev,
-      [providerId]: true
-    }));
 
-    setContactErrors((prev) => ({
-      ...prev,
-      [providerId]: ''
-    }));
+  const handleRevealContact = async (providerId) => {
+    try {
+      setContactLoading((prev) => ({
+        ...prev,
+        [providerId]: true
+      }));
 
-    const data = await apiRequest(
-      `/providers/${providerId}/contact`
-    );
+      setContactErrors((prev) => ({
+        ...prev,
+        [providerId]: ''
+      }));
 
-    setRevealedPhones((prev) => ({
-      ...prev,
-      [providerId]: Array.isArray(data?.phones)
-        ? data.phones
-        : []
-    }));
-  } catch (err) {
-    console.error('فشل تحميل رقم الهاتف:', err);
+      const data = await apiRequest(
+        `/providers/${providerId}/contact`
+      );
 
-    setContactErrors((prev) => ({
-      ...prev,
-      [providerId]: 'تعذر تحميل رقم الهاتف.'
-    }));
-  } finally {
-    setContactLoading((prev) => ({
-      ...prev,
-      [providerId]: false
-    }));
-  }
-};
+      setRevealedPhones((prev) => ({
+        ...prev,
+        [providerId]: Array.isArray(data?.phones)
+          ? data.phones
+          : []
+      }));
+    } catch (err) {
+      console.error('فشل تحميل رقم الهاتف:', err);
+
+      setContactErrors((prev) => ({
+        ...prev,
+        [providerId]: 'تعذر تحميل رقم الهاتف.'
+      }));
+    } finally {
+      setContactLoading((prev) => ({
+        ...prev,
+        [providerId]: false
+      }));
+    }
+  };
 
   const getWhatsAppNumber = (phone) => {
     const handleRevealContact = async (providerId) => {
-  try {
-    setContactLoading((prev) => ({
-      ...prev,
-      [providerId]: true
-    }));
+      try {
+        setContactLoading((prev) => ({
+          ...prev,
+          [providerId]: true
+        }));
 
-    setContactErrors((prev) => ({
-      ...prev,
-      [providerId]: ''
-    }));
+        setContactErrors((prev) => ({
+          ...prev,
+          [providerId]: ''
+        }));
 
-    const data = await apiRequest(
-      `/providers/${providerId}/contact`
-    );
+        const data = await apiRequest(
+          `/providers/${providerId}/contact`
+        );
 
-    setRevealedPhones((prev) => ({
-      ...prev,
-      [providerId]: Array.isArray(data?.phones)
-        ? data.phones
-        : []
-    }));
-  } catch (err) {
-    console.error('فشل تحميل رقم الهاتف:', err);
+        setRevealedPhones((prev) => ({
+          ...prev,
+          [providerId]: Array.isArray(data?.phones)
+            ? data.phones
+            : []
+        }));
+      } catch (err) {
+        console.error('فشل تحميل رقم الهاتف:', err);
 
-    setContactErrors((prev) => ({
-      ...prev,
-      [providerId]: 'تعذر تحميل رقم الهاتف.'
-    }));
-  } finally {
-    setContactLoading((prev) => ({
-      ...prev,
-      [providerId]: false
-    }));
-  }
-};
+        setContactErrors((prev) => ({
+          ...prev,
+          [providerId]: 'تعذر تحميل رقم الهاتف.'
+        }));
+      } finally {
+        setContactLoading((prev) => ({
+          ...prev,
+          [providerId]: false
+        }));
+      }
+    };
     const cleanPhone = String(phone).replace(/\D/g, '');
 
     if (cleanPhone.startsWith('01')) {
@@ -275,27 +283,23 @@ const handleRevealContact = async (providerId) => {
     const cleanPhone = String(phone).replace(/\D/g, '');
     return /^01[0125]\d{8}$/.test(cleanPhone);
   };
-  const handleFavorite = (providerId) => {
-  let updatedFavorites;
+  const handleFavorite = async (providerId) => {
+    if (favoritesLoading) return;
 
-  if (favoriteIds.includes(providerId)) {
-    updatedFavorites = favoriteIds.filter(
-      (id) => id !== providerId
-    );
-  } else {
-    updatedFavorites = [
-      ...favoriteIds,
-      providerId
-    ];
-  }
+    if (!isAuthenticated) {
+      navigate('/login', {
+        state: { from: location },
+      });
+      return;
+    }
 
-  localStorage.setItem(
-    'favoriteProviders',
-    JSON.stringify(updatedFavorites)
-  );
+    if (favoritesError) {
+      reloadFavorites();
+      return;
+    }
 
-  setFavoriteIds(updatedFavorites);
-};
+    await toggleFavorite(providerId);
+  };
   return (
     <main className="page-container search-page">
       <div className="search-header">
@@ -447,91 +451,113 @@ const handleRevealContact = async (providerId) => {
             )}
 
             {!Object.prototype.hasOwnProperty.call(
-  revealedPhones,
-  provider._id
-) ? (
-  <div className="provider-card-phones">
-    <button
-      type="button"
-      className="provider-phone-button provider-reveal-button"
-      onClick={() => handleRevealContact(provider._id)}
-      disabled={contactLoading[provider._id]}
-    >
-      {contactLoading[provider._id]
-        ? 'جاري تحميل الرقم...'
-        : '📞 إظهار الرقم'}
-    </button>
+              revealedPhones,
+              provider._id
+            ) ? (
+              <div className="provider-card-phones">
+                <button
+                  type="button"
+                  className="provider-phone-button provider-reveal-button"
+                  onClick={() => handleRevealContact(provider._id)}
+                  disabled={contactLoading[provider._id]}
+                >
+                  {contactLoading[provider._id]
+                    ? 'جاري تحميل الرقم...'
+                    : '📞 إظهار الرقم'}
+                </button>
 
-    {contactErrors[provider._id] && (
-      <p className="contact-error">
-        {contactErrors[provider._id]}
-      </p>
-    )}
-  </div>
-) : revealedPhones[provider._id].length === 0 ? (
-  <div className="provider-card-phones">
-    <p>رقم الهاتف غير متوفر</p>
-  </div>
-) : (
-  <div className="provider-card-phones">
-    {revealedPhones[provider._id].map((phone) => {
-      const whatsappNumber =
-        getWhatsAppNumber(phone);
+                {contactErrors[provider._id] && (
+                  <p className="contact-error">
+                    {contactErrors[provider._id]}
+                  </p>
+                )}
+              </div>
+            ) : revealedPhones[provider._id].length === 0 ? (
+              <div className="provider-card-phones">
+                <p>رقم الهاتف غير متوفر</p>
+              </div>
+            ) : (
+              <div className="provider-card-phones">
+                {revealedPhones[provider._id].map((phone) => {
+                  const whatsappNumber =
+                    getWhatsAppNumber(phone);
 
-      const showWhatsApp =
-        isEgyptianMobile(phone);
+                  const showWhatsApp =
+                    isEgyptianMobile(phone);
 
-      return (
-        <div
-          className="provider-phone-actions"
-          key={phone}
-        >
-          <a
-            href={`tel:${phone}`}
-            className="provider-phone-button provider-call-button"
-          >
-            اتصال: {phone}
-          </a>
+                  return (
+                    <div
+                      className="provider-phone-actions"
+                      key={phone}
+                    >
+                      <a
+                        href={`tel:${phone}`}
+                        className="provider-phone-button provider-call-button"
+                      >
+                        اتصال: {phone}
+                      </a>
 
-          {showWhatsApp && (
-            <a
-              href={`https://wa.me/${whatsappNumber}`}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="provider-phone-button provider-whatsapp-button"
+                      {showWhatsApp && (
+                        <a
+                          href={`https://wa.me/${whatsappNumber}`}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="provider-phone-button provider-whatsapp-button"
+                        >
+                          واتساب
+                        </a>
+                      )}
+
+                      <button
+                        type="button"
+                        className="provider-phone-button provider-copy-button"
+                        onClick={() => handleCopyPhone(phone)}
+                      >
+                        {copiedPhone === phone
+                          ? '✓ تم النسخ'
+                          : 'نسخ الرقم'}
+                      </button>
+
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+            <button
+              type="button"
+              onClick={() => handleFavorite(provider._id)}
+              disabled={
+                favoritesLoading ||
+                pendingProviderId !== null
+              }
+              aria-pressed={isFavorite(provider._id)}
+              className={`search-favorite-button ${isFavorite(provider._id)
+                  ? 'favorite-active'
+                  : ''
+                }`}
             >
-              واتساب
-            </a>
-          )}
+              {pendingProviderId === String(provider._id)
+                ? 'جاري التحديث...'
+                : favoritesLoading
+                  ? 'جاري التحميل...'
+                  : favoritesError && isAuthenticated
+                    ? 'إعادة المحاولة'
+                    : isFavorite(provider._id)
+                      ? '♥ في المفضلة'
+                      : '♡ إضافة للمفضلة'}
+            </button>
 
-          <button
-            type="button"
-            className="provider-phone-button provider-copy-button"
-            onClick={() => handleCopyPhone(phone)}
-          >
-            {copiedPhone === phone
-              ? '✓ تم النسخ'
-              : 'نسخ الرقم'}
-          </button>
+            {actionError?.providerId === String(provider._id) && (
+              <p className="contact-error" role="alert">
+                {actionError.message}
+              </p>
+            )}
 
-          <button
-  type="button"
-  className={`search-favorite-button ${
-    favoriteIds.includes(provider._id)
-      ? 'favorite-active'
-      : ''
-  }`}
-  onClick={() => handleFavorite(provider._id)}
->
-  {favoriteIds.includes(provider._id)
-    ? '♥ في المفضلة'
-    : '♡ إضافة للمفضلة'}
-</button>
-        </div>
-      );
-    })}
-  </div>
-)}
+            {isAuthenticated && favoritesError && (
+              <p className="contact-error" role="alert">
+                تعذر تحميل حالة المفضلة.
+              </p>
+            )}
           </article>
         ))}
       </div>
