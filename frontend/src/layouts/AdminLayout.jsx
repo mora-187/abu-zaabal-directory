@@ -7,10 +7,16 @@ function AdminLayout() {
     const navigate = useNavigate();
   const { user, logout } = useAuth();
 
-  const handleLogout = () => {
-    logout();
-    navigate('/login', { replace: true });
-  };
+ const handleLogout = () => {
+  const confirmed = window.confirm(
+    'هل أنت متأكد أنك تريد تسجيل الخروج؟'
+  );
+
+  if (!confirmed) return;
+
+  logout();
+  navigate('/', { replace: true });
+};
   return (
     <div className="admin-layout" dir="rtl">
       <header className="admin-header">
