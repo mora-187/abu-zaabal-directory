@@ -31,10 +31,15 @@ function PublicLayout() {
   };
 
   const handleLogout = () => {
-    logout();
-    navigate('/', { replace: true });
-  };
+  const confirmed = window.confirm(
+    'هل أنت متأكد أنك تريد تسجيل الخروج؟'
+  );
 
+  if (!confirmed) return;
+
+  logout();
+  navigate('/', { replace: true });
+};
   return (
     <div className="public-layout" dir="rtl">
       <header className="site-header">
