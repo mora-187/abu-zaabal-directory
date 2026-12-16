@@ -1,11 +1,13 @@
 const mongoose = require('mongoose');
 
 function getProvidersCollection() {
-  if (mongoose.connection.readyState !== 1) {
+  const db = mongoose.connection.db;
+
+  if (!db) {
     throw new Error('Database connection is not ready');
   }
 
-  return mongoose.connection.collection('providers');
+  return db.collection('providers');
 }
 
 async function getGroups(req, res, next) {
