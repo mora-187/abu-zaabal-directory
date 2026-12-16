@@ -226,3 +226,22 @@
     padding: 20px 14px;
   }
 }
+.nav-logout-btn {
+  padding: 10px 16px;
+  border: 1px solid var(--public-border);
+  border-radius: 10px;
+  background: var(--public-card);
+  color: var(--public-text);
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 0.2s, color 0.2s,
+              border-color 0.2s;
+}
+
+.nav-logout-btn:hover {
+  background: var(--public-accent-soft);
+  border-color: var(--public-accent);
+  color: var(--public-accent);
+}

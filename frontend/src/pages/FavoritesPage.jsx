@@ -1,48 +1,16 @@
-import React, { useEffect, useState } from 'react';
-import { apiRequest } from '../services/api';
+import { Link } from 'react-router-dom';
+import { useFavorites } from '../context/useFavorites';
 import ProviderCard from '../components/ProviderCard';
 import './ProvidersPage.css';
+
 export default function FavoritesPage() {
-  const [favorites, setFavorites] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
-
-  useEffect(() => {
-    const loadFavorites = async () => {
-      try {
-        setLoading(true);
-        setError('');
-
-        const savedIds = JSON.parse(
-          localStorage.getItem('favoriteProviders') || '[]'
-        );
-
-        if (savedIds.length === 0) {
-          setFavorites([]);
-          return;
-        }
-
-        const data = await apiRequest('/providers');
-
-        const providers = Array.isArray(data)
-          ? data
-          : data.results || [];
-
-        const favoriteProviders = providers.filter((provider) =>
-          savedIds.includes(provider._id)
-        );
-
-        setFavorites(favoriteProviders);
-      } catch (err) {
-        console.error('خطأ أثناء تحميل المفضلة:', err);
-        setError('تعذر تحميل المفضلة.');
-      } finally {
-        setLoading(false);
-      }
-    };
-
-    loadFavorites();
-  }, []);
+  const {
+    favorites,
+    loading,
+    error,
+    isAuthenticated,
+    reloadFavorites,
+  } = useFavorites();
 
   if (loading) {
     return (
@@ -54,30 +22,54 @@ export default function FavoritesPage() {
     );
   }
 
-  if (error) {
+  if (!isAuthenticated) {
     return (
-      <div className="page-container">
-        <div className="state-error">
-          {error}
+      <div className="providers-page-container">
+        <div className="providers-page-header">
+          <h1>المفضلة</h1>
+          <p>مقدمو الخدمات الذين قمت بحفظهم</p>
+        </div>
+
+        <div className="state-message">
+          <p>
+            سجل دخولك لتتمكن من حفظ مقدمي الخدمات
+            والوصول إلى المفضلة الخاصة بك.
+          </p>
+
+          <Link
+            to="/login"
+            className="btn-custom btn-details"
+          >
+            تسجيل الدخول
+          </Link>
         </div>
       </div>
     );
   }
-  const handleFavoriteChange = (providerId, isFavorite) => {
-  if (!isFavorite) {
-    setFavorites((prev) =>
-      prev.filter((provider) => provider._id !== providerId)
+
+  if (error) {
+    return (
+      <div className="page-container">
+        <div className="state-error" role="alert">
+          <p>{error}</p>
+
+          <button
+            type="button"
+            className="btn-custom btn-details"
+            onClick={reloadFavorites}
+          >
+            إعادة المحاولة
+          </button>
+        </div>
+      </div>
     );
   }
-};
 
   return (
-  <div className="providers-page-container">
-<div className="providers-page-header">
+    <div className="providers-page-container">
+      <div className="providers-page-header">
         <h1>المفضلة</h1>
-        <p>
-          مقدمو الخدمات الذين قمت بحفظهم
-        </p>
+        <p>مقدمو الخدمات الذين قمت بحفظهم</p>
       </div>
 
       {favorites.length === 0 ? (
@@ -87,11 +79,10 @@ export default function FavoritesPage() {
       ) : (
         <div className="providers-grid">
           {favorites.map((provider) => (
-           <ProviderCard
-  key={provider._id}
-  provider={provider}
-  onFavoriteChange={handleFavoriteChange}
-/>
+            <ProviderCard
+              key={provider._id}
+              provider={provider}
+            />
           ))}
         </div>
       )}

@@ -1,24 +1,32 @@
 import React, { useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { apiRequest } from '../services/api';
+import { useFavorites } from '../context/useFavorites';
+export default function ProviderCard({ provider }) {
+  const navigate = useNavigate();
+  const location = useLocation();
 
-export default function ProviderCard({ provider, onFavoriteChange }) {
+  const {
+    isFavorite: checkFavorite,
+    toggleFavorite,
+    isAuthenticated,
+    loading: favoritesLoading,
+    error: favoritesError,
+    actionError,
+    pendingProviderId,
+    reloadFavorites,
+  } = useFavorites();
+
+  const isFavorite = checkFavorite(provider._id);
+
+  const favoritePending =
+    pendingProviderId === String(provider._id);
   const [phones, setPhones] = useState([]);
   const [contactRevealed, setContactRevealed] = useState(false);
   const [contactLoading, setContactLoading] = useState(false);
   const [contactError, setContactError] = useState('');
   const [copied, setCopied] = useState(false);
-  const [isFavorite, setIsFavorite] = useState(() => {
-  try {
-    const saved = JSON.parse(
-      localStorage.getItem('favoriteProviders') || '[]'
-    );
 
-    return saved.includes(provider._id);
-  } catch {
-    return false;
-  }
-});
   const primaryPhone =
     Array.isArray(phones) && phones.length > 0
       ? String(phones[0]).trim()
@@ -88,43 +96,23 @@ export default function ProviderCard({ provider, onFavoriteChange }) {
       setCopied(false);
     }, 2000);
   };
-const handleFavorite = () => {
-  try {
-    const saved = JSON.parse(
-      localStorage.getItem('favoriteProviders') || '[]'
-    );
+  const handleFavorite = async () => {
+    if (favoritesLoading) return;
 
-    let updatedFavorites;
-
-    if (saved.includes(provider._id)) {
-      updatedFavorites = saved.filter(
-        (id) => id !== provider._id
-      );
-
-      setIsFavorite(false);
-    } else {
-      updatedFavorites = [
-        ...saved,
-        provider._id
-      ];
-
-      setIsFavorite(true);
+    if (!isAuthenticated) {
+      navigate('/login', {
+        state: { from: location },
+      });
+      return;
     }
 
-    localStorage.setItem(
-      'favoriteProviders',
-      JSON.stringify(updatedFavorites)
-    );
-    if (onFavoriteChange) {
-  onFavoriteChange(provider._id, updatedFavorites.includes(provider._id));
-}
-  } catch (error) {
-    console.error(
-      'خطأ أثناء تحديث المفضلة:',
-      error
-    );
-  }
-};
+    if (favoritesError) {
+      reloadFavorites();
+      return;
+    }
+
+    await toggleFavorite(provider._id);
+  };
   return (
     <div className="provider-card">
       <h3 className="provider-card-name">
@@ -203,16 +191,26 @@ const handleFavorite = () => {
 
       <div className="provider-card-actions">
         <button
-  type="button"
-  onClick={handleFavorite}
-  className={`btn-custom btn-favorite ${
-    isFavorite ? 'favorite-active' : ''
-  }`}
->
-  {isFavorite
-    ? '♥ في المفضلة'
-    : '♡ إضافة للمفضلة'}
-</button>
+          type="button"
+          onClick={handleFavorite}
+          disabled={
+            favoritesLoading ||
+            pendingProviderId !== null
+          }
+          aria-pressed={isFavorite}
+          className={`btn-custom btn-favorite ${isFavorite ? 'favorite-active' : ''
+            }`}
+        >
+          {favoritePending
+            ? 'جاري التحديث...'
+            : favoritesLoading
+              ? 'جاري التحميل...'
+              : favoritesError && isAuthenticated
+                ? 'إعادة المحاولة'
+                : isFavorite
+                  ? '♥ في المفضلة'
+                  : '♡ إضافة للمفضلة'}
+        </button>
         <Link
           to={`/providers/${provider._id}`}
           className="btn-custom btn-details"
@@ -220,6 +218,17 @@ const handleFavorite = () => {
           عرض التفاصيل
         </Link>
       </div>
+      {actionError?.providerId === String(provider._id) && (
+        <div className="contact-error" role="alert">
+          {actionError.message}
+        </div>
+      )}
+
+      {isAuthenticated && favoritesError && (
+        <div className="contact-error" role="alert">
+          تعذر تحميل حالة المفضلة.
+        </div>
+      )}
     </div>
   );
 }

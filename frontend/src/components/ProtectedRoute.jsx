@@ -1,22 +1,26 @@
-import { Navigate } from 'react-router-dom';
+﻿import { Navigate, Outlet, useLocation } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 
-function ProtectedRoute({ children }) {
-  const { user, loading, isAdmin } = useAuth();
+export default function ProtectedRoute({ children, requireAuthOnly = false }) {
+  const { isAuthenticated, isAdmin, loading } = useAuth();
+  const location = useLocation();
 
   if (loading) {
     return (
-      <div style={{ padding: '40px', textAlign: 'center' }}>
-        جاري التحقق من الصلاحيات...
+      <div className="auth-loading" dir="rtl">
+        <div className="auth-spinner" />
+        <p>جاري التحقق من الحساب والصلاحيات...</p>
       </div>
     );
   }
 
-  if (!user || !isAdmin) {
-    return <Navigate to="/login" replace />;
+  if (!isAuthenticated) {
+    return <Navigate to="/login" state={{ from: location }} replace />;
   }
 
-  return children;
-}
+  if (!requireAuthOnly && !isAdmin) {
+    return <Navigate to="/" replace />;
+  }
 
-export default ProtectedRoute;
+  return children || <Outlet />;
+}

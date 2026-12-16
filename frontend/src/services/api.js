@@ -1,8 +1,24 @@
-export const API_BASE_URL =
+﻿export const API_BASE_URL =
   import.meta.env.VITE_API_BASE_URL || 'http://localhost:5000/api';
 
+const TOKEN_KEY = 'userToken';
+const LEGACY_ADMIN_TOKEN_KEY = 'adminToken';
+
 export function getAuthToken() {
-  return localStorage.getItem('adminToken');
+  return (
+    localStorage.getItem(TOKEN_KEY) ||
+    localStorage.getItem(LEGACY_ADMIN_TOKEN_KEY) ||
+    null
+  );
+}
+
+export function setAuthToken(token) {
+  if (token) {
+    localStorage.setItem(TOKEN_KEY, token);
+  } else {
+    localStorage.removeItem(TOKEN_KEY);
+    localStorage.removeItem(LEGACY_ADMIN_TOKEN_KEY);
+  }
 }
 
 export async function apiRequest(path, options = {}) {
@@ -26,7 +42,6 @@ export async function apiRequest(path, options = {}) {
 
   if (auth) {
     const token = getAuthToken();
-
     if (token) {
       requestHeaders.Authorization = `Bearer ${token}`;
     }
@@ -43,10 +58,8 @@ export async function apiRequest(path, options = {}) {
     const error = new Error(
       data?.message || 'حدث خطأ أثناء الاتصال بالخادم'
     );
-
     error.status = response.status;
     error.data = data;
-
     throw error;
   }
 

@@ -1,38 +1,70 @@
-import { createContext, useContext, useEffect, useState } from 'react';
-import { apiRequest } from '../services/api';
+﻿import { createContext, useContext, useEffect, useState } from 'react';
+import {
+  apiRequest,
+  getAuthToken,
+  setAuthToken,
+} from '../services/api';
 
-const AuthContext = createContext(null);
+export const AuthContext = createContext(null);
+
+function normalizeUser(rawUser) {
+  if (!rawUser) return null;
+  const normalizedId = rawUser.id || rawUser._id || null;
+  return {
+    ...rawUser,
+    id: normalizedId,
+    _id: rawUser._id || normalizedId,
+    role: rawUser.role || 'user',
+  };
+}
 
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(null);
-  const [token, setToken] = useState(
-    () => localStorage.getItem('adminToken') || null
-  );
+  const [token, setToken] = useState(() => getAuthToken());
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
+    let active = true;
+
     const restoreSession = async () => {
-      const savedToken = localStorage.getItem('adminToken');
+      const savedToken = getAuthToken();
 
       if (!savedToken) {
-        setLoading(false);
+        if (active) {
+          setToken(null);
+          setUser(null);
+          setLoading(false);
+        }
         return;
       }
 
       try {
         const data = await apiRequest('/auth/me', { auth: true });
-        setUser(data.user);
-        setToken(savedToken);
-      } catch {
-        localStorage.removeItem('adminToken');
-        setUser(null);
-        setToken(null);
+        if (active) {
+          setToken(savedToken);
+          setUser(normalizeUser(data?.user || data));
+        }
+      } catch (err) {
+        if (!active) return;
+        if (err?.status === 401 || err?.status === 403) {
+          setAuthToken(null);
+          setToken(null);
+          setUser(null);
+        } else {
+          setToken(savedToken);
+        }
       } finally {
-        setLoading(false);
+        if (active) {
+          setLoading(false);
+        }
       }
     };
 
     restoreSession();
+
+    return () => {
+      active = false;
+    };
   }, []);
 
   const login = async (email, password) => {
@@ -41,15 +73,39 @@ export function AuthProvider({ children }) {
       body: JSON.stringify({ email, password }),
     });
 
-    localStorage.setItem('adminToken', data.token);
-    setToken(data.token);
-    setUser(data.user);
+    const nextToken = data?.token;
+    if (!nextToken) {
+      throw new Error('لم يتم استلام رمز الدخول من الخادم');
+    }
 
-    return data.user;
+    const normalizedUser = normalizeUser(data?.user);
+    setAuthToken(nextToken);
+    setToken(nextToken);
+    setUser(normalizedUser);
+
+    return normalizedUser;
+  };
+
+  const register = async (name, email, password) => {
+    const data = await apiRequest('/auth/register', {
+      method: 'POST',
+      body: JSON.stringify({ name, email, password }),
+    });
+
+    const nextToken = data?.token;
+    const normalizedUser = normalizeUser(data?.user);
+
+    if (nextToken) {
+      setAuthToken(nextToken);
+      setToken(nextToken);
+      setUser(normalizedUser);
+    }
+
+    return { ...data, user: normalizedUser, token: nextToken };
   };
 
   const logout = () => {
-    localStorage.removeItem('adminToken');
+    setAuthToken(null);
     setToken(null);
     setUser(null);
   };
@@ -57,9 +113,11 @@ export function AuthProvider({ children }) {
   const value = {
     user,
     token,
-    login,
-    logout,
+    isAuthenticated: Boolean(token && user),
     loading,
+    login,
+    register,
+    logout,
     isAdmin: user?.role === 'admin',
   };
 
